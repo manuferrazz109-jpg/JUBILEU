@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SQL Odyssey | Missão Espacial 360°</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--cyan:#c98cff;--violet:#7626b8;--pink:#a85bd6;--glass:rgba(12,8,24,.97);--line:rgba(151,91,207,.62)}*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#070711;color:#eee8ff;font-family:Inter,Segoe UI,Arial,sans-serif}#game{position:fixed;inset:0;background:#070711}#game canvas{display:block;width:100%;height:100%;position:absolute;inset:0}#hud{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:none;flex-wrap:wrap}.chip{background:rgba(8,8,20,.91);border:1px solid var(--line);border-radius:12px;padding:10px 14px;backdrop-filter:blur(12px);box-shadow:0 0 22px #b23cff22;font-size:13px;letter-spacing:.5px}.chip b{color:var(--cyan)}#crosshair{position:fixed;left:50%;top:50%;width:12px;height:12px;border:1px solid #d9dcff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 12px var(--cyan)}#hintbar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;background:rgba(8,8,20,.91);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:12px;color:#c7e8f7;max-width:95vw}#interactPrompt{position:fixed;left:50%;top:68%;transform:translateX(-50%);display:none;padding:10px 16px;border-radius:12px;background:#17143fee;border:1px solid #e6a8ff;color:#eafcff;font-weight:800;letter-spacing:.5px;box-shadow:0 0 24px #b23cff35;pointer-events:none}#damageFlash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(255,25,65,.58) 100%);z-index:8;transition:opacity .18s}#healthWrap{position:fixed;top:67px;right:18px;width:190px;background:#17143fdd;border:1px solid #ff718b88;border-radius:10px;padding:7px 9px;pointer-events:none}#healthLabel{font-size:10px;letter-spacing:1px;color:#ffc2ce;margin-bottom:5px}#healthBar{height:8px;border-radius:10px;background:#24183f;overflow:hidden}#healthFill{height:100%;width:100%;background:linear-gradient(90deg,#ff426d,#ff9a6b);transition:width .2s}#notice{position:fixed;top:86px;left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:12px;background:#101632dd;border:1px solid var(--line);color:#dffaff;display:none;text-align:center;max-width:90vw}#start,#terminal,#powerup,#finish{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#7825aacc,#100018f2 72%);padding:18px}#terminal,#powerup,#finish{display:none} .panel{width:min(850px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(145deg,rgba(26,18,40,.99),rgba(8,8,18,.99));border:1px solid #8c62ad88;border-radius:22px;padding:24px;box-shadow:0 18px 70px #000b, inset 0 0 35px #9b58d015}.eyebrow{font-size:11px;letter-spacing:3px;color:var(--cyan);text-transform:uppercase}.panel h1{font-size:clamp(27px,5vw,46px);margin:8px 0 12px;line-height:1.05}.panel h2{margin:8px 0;color:#fff}.panel p{line-height:1.55;color:#c4d8ec}.btn{border:1px solid #8c62ad88;background:linear-gradient(100deg,#542078,#8b43b8);color:white;padding:12px 18px;border-radius:11px;font-weight:800;letter-spacing:.5px;cursor:pointer;margin:7px 7px 0 0}.btn:hover{filter:brightness(1.18);box-shadow:0 0 20px #9b58d045}.btn:disabled{filter:none;box-shadow:none}.btn.secondary{background:#35104e}.keys{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.keys span{border:1px solid #45617e;background:#0a1730;padding:7px 10px;border-radius:8px;font-size:12px;color:#d5edff}#task{font-size:17px;color:#f4f9ff}.story{margin:16px 0;padding:16px 18px;border:1px solid #5e4677;border-left:3px solid #a76bd0;border-radius:13px;background:linear-gradient(120deg,#171222,#0c0b16);box-shadow:inset 0 0 24px #0008}.story p{margin:8px 0;color:#d4c9e4;font-size:14px}.story b{color:#f0d9ff}.schema{background:#100d1d;border:1px solid #5966a8;border-radius:12px;padding:12px;margin:12px 0;max-height:270px;overflow:auto;font:12px/1.55 ui-monospace,monospace;color:#bfe8ff;white-space:pre-wrap}textarea{width:100%;min-height:130px;resize:vertical;background:#100d1d;color:#dce9ff;border:1px solid #6478c8;border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #e6a8ff18}#result{margin-top:12px;overflow:auto;max-height:220px;font-size:13px}#result table{width:100%;border-collapse:collapse;margin-top:8px}#result th,#result td{padding:7px 9px;border:1px solid #294768;text-align:left}#result th{background:#352047;color:var(--cyan)}#result tr:nth-child(even){background:#1b1429}.data-preview{margin-top:14px;background:#100d1d;border:1px solid #5966a8;border-radius:12px;padding:12px;overflow:auto}.data-preview h3{margin:0 0 8px;color:#c4b5fd;font:700 12px/1.4 Inter,Arial;letter-spacing:1px;text-transform:uppercase}.data-preview table{width:100%;border-collapse:collapse;font:12px/1.4 ui-monospace,monospace;white-space:nowrap}.data-preview th,.data-preview td{padding:7px 9px;border:1px solid #294768;text-align:left}.data-preview th{background:#352047;color:#e6a8ff}.data-preview tr:nth-child(even){background:#1b1429}.good{color:#8dffc1}.bad{color:#ff9eb7}.progress{height:7px;background:#1a2b48;border-radius:20px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;background:linear-gradient(90deg,#477dff,#a78bfa);width:0;transition:width .25s}.reward{font-size:52px;filter:drop-shadow(0 0 18px #e6a8ff)}#touch{position:fixed;bottom:90px;right:18px;display:none;gap:8px}#touch button{background:#0a2148cc;border:1px solid #8c62ad88;color:white;border-radius:50%;width:54px;height:54px;font-size:20px}@media(max-width:700px){#hud{top:8px;left:8px;right:8px}.chip{padding:7px 9px;font-size:11px}#hintbar{bottom:8px;font-size:10px}.panel{padding:17px}#touch{display:flex}}
+
+#pixelStory{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,3,10,.94);backdrop-filter:blur(8px)}
+.pixelStoryPanel{width:min(720px,96vw);padding:20px;border:1px solid #79529b;border-radius:18px;background:linear-gradient(145deg,#171020,#080811);box-shadow:0 18px 80px #000d,inset 0 0 35px #6d3b9418;color:#eee5fa}
+.pixelStoryTop,.pixelStoryBottom{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:10px;letter-spacing:2px;color:#c49bdd}
+#pixelStoryCanvas{display:block;width:min(640px,100%);height:auto;aspect-ratio:16/9;margin:14px auto;border:2px solid #76518f;background:#05050c;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 28px #8b4ab333}
+#pixelStoryTitle{margin:8px 0;color:#f1d9ff;font-size:clamp(20px,4vw,28px)}
+#pixelStoryText{min-height:42px;color:#d4c5e3;line-height:1.5;font-size:14px}
+.pixelStoryBottom{margin-top:14px;letter-spacing:1px}
+#pixelStorySkip{padding:10px 14px;font-size:11px}
+@media(max-width:560px){.pixelStoryPanel{padding:13px}.pixelStoryTop{font-size:8px}.pixelStoryBottom{font-size:8px}#pixelStoryText{font-size:12px}}
+</style></head><body><div id="game"></div>
+<div id="hud"><div class="chip">🚀 <b>SQL ODYSSEY</b> · <span id="phaseHud">FASE 1/5</span></div><div class="chip">⚡ <b id="powerHud">Sem poderes</b></div><div class="chip">✦ <b id="scoreHud">0 XP</b></div><div class="chip">♥ <b id="healthHud">100</b></div></div><div id="notice"></div><div id="damageFlash"></div><div id="healthWrap"><div id="healthLabel">INTEGRIDADE DO TRAJE <b id="healthValue">100%</b></div><div id="healthBar"><div id="healthFill"></div></div></div><div id="interactPrompt">⌨ ENTER · ACESSAR TERMINAL DE BORDO</div><div id="hintbar">W/S avançar e recuar · A/D ou ←/→ olhar para os lados · ENTER acessar terminal · Clique ou F atacar · Shift correr · Espaço saltar</div><div id="touch"><button id="attackTouch">⚔</button><button id="interactTouch">↵</button></div>
+<div id="start"><div class="panel"><div class="eyebrow">Expedição intergaláctica de banco de dados</div><h1>SQL <span style="color:var(--cyan)">ODYSSEY</span><br>Missão em 1ª Pessoa</h1><div class="story"><div class="eyebrow">ARQUIVO DE MISSÃO · REGISTRO 07-A</div><p><b>ANO 2189. ÓRBITA DE EUROPA.</b> A estação científica <i>Íris-9</i> perdeu contato com a Terra depois que uma tempestade de partículas atingiu seus núcleos de memória. Os sistemas de suporte de vida entraram em modo de segurança, as portas foram seladas e a tripulação ficou isolada em setores diferentes.</p><p>Você é a pessoa especialista em dados enviada pela missão de resgate. A bordo, a comandante Lia deixou um protocolo de emergência: restaurar os cinco setores reconstruindo as consultas do banco de dados da estação. Cada terminal recuperado devolve energia, libera os sistemas e aproxima a equipe do módulo de retorno.</p><p><b>Objetivo:</b> recuperar os registros, reativar a nave e trazer a tripulação de volta para casa. A estação ainda está viva. O tempo está correndo.</p></div><p>Explore os cinco setores em primeira pessoa, encontre os terminais e resolva os desafios SQL. A comandante Lia estará no ponto de extração de cada setor, orientando a recuperação da estação.</p><div class="keys"><span>W/S · avançar e recuar</span><span>A/D · olhar para os lados</span><span>←/→ · olhar para os lados</span><span>ENTER · terminal</span><span>Clique ou F · espada</span><span>Shift · correr</span><span>Espaço · salto</span></div><p><b>Objetivo:</b> completar 15 desafios SQL, recuperar os setores e abrir o caminho de volta à Terra. Os inimigos são criaturas fictícias da estação: a espada de energia as desativa sem efeitos gráficos.</p><div class="data-preview"><h3>📜 Protocolo obrigatório da missão</h3><ol style="line-height:1.8;color:#d9e8ff;padding-left:22px"><li>Resolva os três desafios de cada setor na ordem apresentada.</li><li>Use somente as tabelas e os dados de bordo exibidos no terminal.</li><li>Escreva uma consulta SQL válida e compatível com o comando solicitado.</li><li>Confira colunas, filtros, relacionamentos e resultados. A resposta precisa corresponder ao resultado esperado.</li><li>Não é permitido pular desafios, avançar com erro ou executar vários comandos de uma vez.</li><li>Views e alterações só contam após serem criadas ou atualizadas corretamente.</li><li>Conclua todos os 15 desafios para liberar o protocolo de retorno.</li></ol><p style="color:#ffcf91"><b>Atenção:</b> se qualquer regra não for cumprida, o setor permanece bloqueado e será necessário corrigir a consulta.</p></div><p id="dbStatus" role="status" style="margin:12px 0 4px;color:#c5a6e8;font-size:13px">◌ Inicializando banco de dados SQL...</p><button class="btn" id="startBtn" disabled style="opacity:.48;cursor:wait">AGUARDE O BANCO SQL</button><button class="btn secondary" id="howBtn">COMO JOGAR</button><p id="howText" style="display:none">Clique em Iniciar. Use W/S para avançar e recuar, A/D ou ←/→ para olhar para os lados. Aproxime-se do terminal brilhante e aperte ENTER. Resolva as três consultas. Use clique ou F para atacar. Desvie das caixas e estruturas: paredes e obstáculos bloqueiam sua passagem.</p></div></div>
+<div id="terminal"><div class="panel"><div class="eyebrow" id="terminalEyebrow">Terminal do setor</div><h2 id="terminalTitle">Desafio SQL</h2><div class="progress"><i id="taskProgress"></i></div><p id="taskCounter">Desafio 1 de 3</p><p id="task">Instrução</p><div class="schema" id="schema"></div><textarea id="sql" spellcheck="false" placeholder="Digite sua consulta SQL aqui..."></textarea><button class="btn" id="runBtn">▶ EXECUTAR SQL</button><button class="btn secondary" id="hintBtn">💡 DICA</button><button class="btn secondary" id="closeBtn">FECHAR (Esc)</button><div id="result"></div></div></div>
+<div id="powerup"><div class="panel" style="text-align:center"><div class="reward" id="rewardIcon">⚡</div><div class="eyebrow">Setor restaurado</div><h1 id="rewardTitle">Poder desbloqueado!</h1><p id="rewardText"></p><button class="btn" id="continueBtn">CONTINUAR EXPLORAÇÃO</button></div></div>
+
+<div id="pixelStory" aria-live="polite">
+  <div class="pixelStoryPanel">
+    <div class="pixelStoryTop"><span id="pixelStoryLabel">REGISTRO DA MISSÃO</span><span>TRANSMISSÃO PIXEL · ÍRIS-9</span></div>
+    <canvas id="pixelStoryCanvas" width="320" height="180"></canvas>
+    <h2 id="pixelStoryTitle">A missão começa</h2>
+    <p id="pixelStoryText"></p>
+    <div class="pixelStoryBottom"><span id="pixelStoryFrame">QUADRO 1/3</span><button class="btn" id="pixelStorySkip">PULAR ANIMAÇÃO »</button></div>
+  </div>
+</div>
+<div id="finish"><div class="panel" style="text-align:center"><div class="reward">🌎</div><div class="eyebrow">Missão concluída</div><h1>VOCÊ SALVOU A ESTAÇÃO!</h1><p id="finalText"></p><button class="btn" onclick="location.reload()">JOGAR NOVAMENTE</button></div></div>
+<script>
+const $=id=>document.getElementById(id);let db,SQL_ENGINE=null,phase=0,taskIndex=0,xp=0,health=100,solvedInPhase=0,modal=false,keys={},yaw=0,cameraYaw=0,velocityY=0,onGround=true,attackCooldown=0,attackAnim=0,attackHitFlash=0,invuln=0,damageFlashTimer=0,phaseEnemies=[],powers=[],terminalMesh,portalMesh,player={x:0,z:5},playerMesh,scene,camera,renderer,clock,weapon,objects=[],colliders=[],solidMeshes=[],cameraRay=new THREE.Raycaster(),cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3();
+let legPivots=[],armPivots=[],runClock=0,wasMoving=false;
+const schemaText=`naves(id PK, nome, modelo, capacidade, status)
+tripulantes(id PK, nome, funcao, idade, nave_id FK)
+missoes(id PK, destino, objetivo, status, data_lancamento)
+sistemas(id PK, nome, categoria, nave_id FK, status)
+telemetria(id PK, nave_id FK, temperatura, oxigenio, combustivel, data_registro)
+manutencoes(id PK, nave_id FK, sistema_id FK, descricao, prioridade, status)
+comunicacoes(id PK, tripulante_id FK, mensagem, data_envio)
+experimentos(id PK, nome, setor, responsavel_id FK, resultado)
+recursos(id PK, nome, quantidade, unidade, nave_id FK)
+eventos(id PK, tipo, descricao, data_evento)`;
+const SEED=`
+CREATE TABLE naves(id INTEGER PRIMARY KEY,nome TEXT NOT NULL,modelo TEXT,capacidade INTEGER,status TEXT);
+CREATE TABLE tripulantes(id INTEGER PRIMARY KEY,nome TEXT NOT NULL,funcao TEXT,idade INTEGER,nave_id INTEGER,FOREIGN KEY(nave_id) REFERENCES naves(id));
+CREATE TABLE missoes(id INTEGER PRIMARY KEY,destino TEXT,objetivo TEXT,status TEXT,data_lancamento TEXT);
+CREATE TABLE sistemas(id INTEGER PRIMARY KEY,nome TEXT,categoria TEXT,nave_id INTEGER,status TEXT,FOREIGN KEY(nave_id) REFERENCES naves(id));
+CREATE TABLE telemetria(id INTEGER PRIMARY KEY,nave_id INTEGER,temperatura REAL,oxigenio REAL,combustivel REAL,data_registro TEXT,FOREIGN KEY(nave_id) REFERENCES naves(id));
+CREATE TABLE manutencoes(id INTEGER PRIMARY KEY,nave_id INTEGER,sistema_id INTEGER,descricao TEXT,prioridade TEXT,status TEXT,FOREIGN KEY(nave_id) REFERENCES naves(id),FOREIGN KEY(sistema_id) REFERENCES sistemas(id));
+CREATE TABLE comunicacoes(id INTEGER PRIMARY KEY,tripulante_id INTEGER,mensagem TEXT,data_envio TEXT,FOREIGN KEY(tripulante_id) REFERENCES tripulantes(id));
+CREATE TABLE experimentos(id INTEGER PRIMARY KEY,nome TEXT,setor TEXT,responsavel_id INTEGER,resultado TEXT,FOREIGN KEY(responsavel_id) REFERENCES tripulantes(id));
+CREATE TABLE recursos(id INTEGER PRIMARY KEY,nome TEXT,quantidade REAL,unidade TEXT,nave_id INTEGER,FOREIGN KEY(nave_id) REFERENCES naves(id));
+CREATE TABLE eventos(id INTEGER PRIMARY KEY,tipo TEXT,descricao TEXT,data_evento TEXT);
+INSERT INTO naves VALUES
+(1,'Aurora','Exploradora Mk-II',8,'Operacional'),
+(2,'Horizonte','Cargueira Orbital',12,'Em manutenção'),
+(3,'Pioneira','Científica Atlas',6,'Operacional'),
+(4,'Ícaro','Reconhecimento XR',4,'Em missão');
+INSERT INTO tripulantes VALUES
+(1,'Lia Martins','Comandante',34,1),(2,'Caio Nunes','Engenheiro',29,1),
+(3,'Maya Costa','Médica',31,1),(4,'Noah Lima','Piloto',27,2),
+(5,'Íris Alves','Cientista',36,3),(6,'Ravi Souza','Especialista em comunicação',30,3),
+(7,'Theo Reis','Navegador',28,4),(8,'Nina Rocha','Engenheira',32,4);
+INSERT INTO missoes VALUES
+(1,'Lua','Coletar amostras','Concluída','2026-08-10'),
+(2,'Marte','Mapear superfície','Em andamento','2026-09-15'),
+(3,'Europa','Analisar gelo','Planejada','2027-02-20'),
+(4,'Titã','Pesquisar atmosfera','Planejada','2027-05-12');
+INSERT INTO sistemas VALUES
+(1,'Propulsão','Mobilidade',1,'Operacional'),(2,'Suporte de vida','Segurança',1,'Operacional'),
+(3,'Navegação','Controle',2,'Em manutenção'),(4,'Comunicação','Comunicação',3,'Operacional'),
+(5,'Laboratório','Pesquisa',3,'Operacional'),(6,'Radar','Controle',4,'Instável');
+INSERT INTO telemetria VALUES
+(1,1,21.5,98,82,'2026-11-01'),(2,1,22.1,97,78,'2026-11-02'),
+(3,2,27.8,91,45,'2026-11-01'),(4,3,20.4,99,91,'2026-11-01'),
+(5,4,25.2,94,63,'2026-11-01'),(6,2,28.4,89,40,'2026-11-02');
+INSERT INTO manutencoes VALUES
+(1,2,3,'Calibrar módulo de navegação','Alta','Pendente'),
+(2,4,6,'Revisar antena do radar','Média','Em andamento'),
+(3,1,1,'Inspeção dos propulsores','Baixa','Concluída'),
+(4,3,5,'Atualizar sensores do laboratório','Média','Pendente');
+INSERT INTO comunicacoes VALUES
+(1,1,'Setor lunar estabilizado','2026-11-01'),
+(2,2,'Propulsor auxiliar revisado','2026-11-02'),
+(3,5,'Amostras de gelo catalogadas','2026-11-03'),
+(4,7,'Sinal de radar oscilando','2026-11-04');
+INSERT INTO experimentos VALUES
+(1,'Análise de regolito','Geologia',5,'Amostra catalogada'),
+(2,'Teste de cultivo','Biologia',3,'Em observação'),
+(3,'Leitura de radiação','Física',6,'Dentro do limite'),
+(4,'Composição atmosférica','Química',5,'Dados coletados');
+INSERT INTO recursos VALUES
+(1,'Oxigênio',450,'litros',1),(2,'Água',320,'litros',1),
+(3,'Combustível',900,'litros',2),(4,'Alimentos',120,'porções',3),
+(5,'Oxigênio',280,'litros',4),(6,'Combustível',650,'litros',4);
+INSERT INTO eventos VALUES
+(1,'LANÇAMENTO','Aurora deixou a órbita terrestre','2026-08-10'),
+(2,'ALERTA','Temperatura elevada na Horizonte','2026-11-01'),
+(3,'DESCOBERTA','Sinal de gelo identificado em Europa','2026-11-03'),
+(4,'MANUTENÇÃO','Radar da Ícaro em inspeção','2026-11-04');`;
+const phases=[
+{title:'Banco de Bordo',topic:'Modelagem conceitual, lógica e física · entidades · atributos · PK e FK',enemy:'Sentinelas de Dados',power:'Scanner de Estruturas',icon:'🔎',desc:'Identifica a estrutura das naves e as relações entre os registros.',tasks:[
+{q:'A central precisa conferir a frota. Mostre o ID e o nome de todas as naves, em ordem crescente de ID.',hint:'Selecione id e nome da tabela naves e ordene por id.',sql:'SELECT id, nome FROM naves ORDER BY id',check:'SELECT id,nome FROM naves ORDER BY id',exp:[[1,'Aurora'],[2,'Horizonte'],[3,'Pioneira'],[4,'Ícaro']]},
+{q:'A tabela tripulantes relaciona cada pessoa à sua nave por uma chave estrangeira. Mostre tripulante, função e nave_id.',hint:'Consulte nome, funcao e nave_id na tabela tripulantes.',sql:'SELECT nome, funcao, nave_id FROM tripulantes ORDER BY id',check:'SELECT nome,funcao,nave_id FROM tripulantes ORDER BY id',exp:[['Lia Martins','Comandante',1],['Caio Nunes','Engenheiro',1],['Maya Costa','Médica',1],['Noah Lima','Piloto',2],['Íris Alves','Cientista',3],['Ravi Souza','Especialista em comunicação',3],['Theo Reis','Navegador',4],['Nina Rocha','Engenheira',4]]},
+{q:'Mostre o identificador e o nome dos sistemas da nave 1, organizando pelo identificador.',hint:'Consulte id e nome em sistemas, filtre nave_id = 1 e ordene por id.',sql:'SELECT id, nome FROM sistemas WHERE nave_id = 1 ORDER BY id',check:'SELECT id,nome FROM sistemas WHERE nave_id=1 ORDER BY id',exp:[[1,'Propulsão'],[2,'Suporte de vida']]}
+]},
+{title:'Tripulação em Rede',topic:'UNION · UNION ALL · AS · COUNT · GROUP BY · ORDER BY · subconsultas',enemy:'Duplicadores de Sinal',power:'Pulso de Energia',icon:'⚡',desc:'Amplifica seu pulso e ajuda a afastar criaturas da estação.',tasks:[
+{q:'A central quer uma lista única com os nomes das naves e dos tripulantes. Crie as colunas identificacao e origem e combine os resultados com UNION.',hint:"Use SELECT nome AS identificacao, 'Nave' AS origem ... UNION SELECT nome, 'Tripulante' ...",sql:"SELECT nome AS identificacao, 'Nave' AS origem FROM naves UNION SELECT nome, 'Tripulante' FROM tripulantes ORDER BY origem, identificacao",check:"SELECT identificacao,origem FROM (SELECT nome AS identificacao,'Nave' AS origem FROM naves UNION SELECT nome,'Tripulante' FROM tripulantes) ORDER BY origem,identificacao",exp:[['Aurora','Nave'],['Horizonte','Nave'],['Ícaro','Nave'],['Pioneira','Nave'],['Caio Nunes','Tripulante'],['Íris Alves','Tripulante'],['Lia Martins','Tripulante'],['Maya Costa','Tripulante'],['Nina Rocha','Tripulante'],['Noah Lima','Tripulante'],['Ravi Souza','Tripulante'],['Theo Reis','Tripulante']]},
+{q:'Conte quantos tripulantes estão vinculados a cada nave. Mostre nave_id e total, agrupando por nave_id.',hint:'COUNT(*) com GROUP BY nave_id na tabela tripulantes.',sql:'SELECT nave_id, COUNT(*) AS total FROM tripulantes GROUP BY nave_id ORDER BY nave_id',check:'SELECT nave_id,COUNT(*) AS total FROM tripulantes GROUP BY nave_id ORDER BY nave_id',exp:[[1,3],[2,1],[3,2],[4,2]]},
+{q:"Localize os nomes dos tripulantes que pertencem a naves com status 'Em manutenção'. Use uma subconsulta.",hint:"Filtre nave_id com IN (SELECT id FROM naves WHERE status='Em manutenção').",sql:"SELECT nome FROM tripulantes WHERE nave_id IN (SELECT id FROM naves WHERE status='Em manutenção')",check:"SELECT nome FROM tripulantes WHERE nave_id IN (SELECT id FROM naves WHERE status='Em manutenção')",exp:[['Noah Lima']]}
+]},
+{title:'Visões da Estação',topic:'VIEW · CREATE VIEW · SELECT em views · JOIN · relatórios',enemy:'Espectros de Consulta',power:'Visão Analítica',icon:'👁️',desc:'Destaca terminais, portais e pontos de interesse.',tasks:[
+{q:'Crie a view view_tripulacao com nome e função de todos os tripulantes.',hint:'CREATE VIEW nome AS SELECT colunas FROM tabela.',kind:'view',sql:'CREATE VIEW view_tripulacao AS SELECT nome, funcao FROM tripulantes',verify:'SELECT nome,funcao FROM view_tripulacao ORDER BY nome',check:'SELECT nome,funcao FROM tripulantes ORDER BY nome',exp:[['Caio Nunes','Engenheiro'],['Íris Alves','Cientista'],['Lia Martins','Comandante'],['Maya Costa','Médica'],['Nina Rocha','Engenheira'],['Noah Lima','Piloto'],['Ravi Souza','Especialista em comunicação'],['Theo Reis','Navegador']]},
+{q:"Crie a view view_alertas_telemetria com nome da nave, temperatura e nível de oxigênio para registros com oxigênio abaixo de 95%. Use JOIN.",hint:'Una telemetria e naves por nave_id e filtre oxigenio < 95.',kind:'view',sql:'CREATE VIEW view_alertas_telemetria AS SELECT n.nome,t.temperatura,t.oxigenio FROM telemetria t JOIN naves n ON t.nave_id=n.id WHERE t.oxigenio<95',verify:'SELECT nome,temperatura,oxigenio FROM view_alertas_telemetria ORDER BY nome,temperatura',check:'SELECT n.nome,t.temperatura,t.oxigenio FROM telemetria t JOIN naves n ON t.nave_id=n.id WHERE t.oxigenio<95 ORDER BY n.nome,t.temperatura',exp:[['Horizonte',27.8,91],['Horizonte',28.4,89],['Ícaro',25.2,94]]},
+{q:'Crie a view view_status_sistemas que conte quantos sistemas existem em cada status.',hint:'COUNT(*) e GROUP BY status dentro de CREATE VIEW.',kind:'view',sql:'CREATE VIEW view_status_sistemas AS SELECT status, COUNT(*) AS total FROM sistemas GROUP BY status',verify:'SELECT status,total FROM view_status_sistemas ORDER BY status',check:'SELECT status,COUNT(*) AS total FROM sistemas GROUP BY status ORDER BY status',exp:[['Em manutenção',1],['Instável',1],['Operacional',4]]}
+]},
+{title:'Integridade da Nave',topic:'OLTP · transações · ACID · INSERT · UPDATE · DELETE · integridade',enemy:'Glitches Transacionais',power:'Escudo ACID',icon:'🛡️',desc:'Reforça a integridade do traje e protege contra impactos.',tasks:[
+{q:"Registre um novo evento de comunicação: tipo 'COMUNICAÇÃO', descrição 'Contato estabelecido com a base' e data '2026-11-05'.",hint:'INSERT INTO eventos (tipo, descricao, data_evento) VALUES (...).',kind:'mutation',sql:"INSERT INTO eventos(tipo,descricao,data_evento) VALUES('COMUNICAÇÃO','Contato estabelecido com a base','2026-11-05')",verify:"SELECT tipo,descricao,data_evento FROM eventos WHERE descricao='Contato estabelecido com a base'",check:"SELECT tipo,descricao,data_evento FROM eventos WHERE descricao='Contato estabelecido com a base'",exp:[['COMUNICAÇÃO','Contato estabelecido com a base','2026-11-05']]},
+{q:"A telemetria da nave Horizonte foi atualizada. Altere o status do sistema Navegação para 'Operacional'.",hint:"UPDATE sistemas SET status='Operacional' WHERE id=3.",kind:'mutation',sql:"UPDATE sistemas SET status='Operacional' WHERE id=3",verify:'SELECT status FROM sistemas WHERE id=3',check:'SELECT status FROM sistemas WHERE id=3',exp:[['Operacional']]},
+{q:"A manutenção de ID 2 foi concluída. Atualize seu status para 'Concluída'.",hint:"Use UPDATE manutencoes e WHERE id=2.",kind:'mutation',sql:"UPDATE manutencoes SET status='Concluída' WHERE id=2",verify:'SELECT status FROM manutencoes WHERE id=2',check:'SELECT status FROM manutencoes WHERE id=2',exp:[['Concluída']]}
+]},
+{title:'Núcleo de Comando',topic:'OLTP x OLAP · indicadores · SUM · JOIN · LIMIT',enemy:'Quimeras de Métricas',power:'Propulsor Quântico',icon:'🚀',desc:'Revela padrões escondidos e estabiliza o núcleo central.',tasks:[
+{q:'Calcule a temperatura média registrada para cada nave. Mostre nave_id e temperatura_media.',hint:'Use AVG(temperatura) e GROUP BY nave_id na tabela telemetria.',sql:'SELECT nave_id, AVG(temperatura) AS temperatura_media FROM telemetria GROUP BY nave_id ORDER BY nave_id',check:'SELECT nave_id,AVG(temperatura) AS temperatura_media FROM telemetria GROUP BY nave_id ORDER BY nave_id',exp:[[1,21.8],[2,28.1],[3,20.4],[4,25.2]]},
+{q:'Calcule o total de recursos armazenados por nave, somando as quantidades. Mostre nave_id e total_recursos.',hint:'Use SUM(quantidade) e GROUP BY nave_id na tabela recursos.',sql:'SELECT nave_id, SUM(quantidade) AS total_recursos FROM recursos GROUP BY nave_id ORDER BY nave_id',check:'SELECT nave_id,SUM(quantidade) AS total_recursos FROM recursos GROUP BY nave_id ORDER BY nave_id',exp:[[1,770],[2,900],[3,120],[4,930]]},
+{q:'Monte um relatório com nome da nave, nome do sistema e status do sistema. Use JOIN entre naves e sistemas.',hint:'Una sistemas e naves com JOIN usando s.nave_id = n.id.',sql:'SELECT n.nome, s.nome, s.status FROM sistemas s JOIN naves n ON s.nave_id=n.id ORDER BY n.nome,s.nome',check:'SELECT n.nome,s.nome,s.status FROM sistemas s JOIN naves n ON s.nave_id=n.id ORDER BY n.nome,s.nome',exp:[['Aurora','Propulsão','Operacional'],['Aurora','Suporte de vida','Operacional'],['Horizonte','Navegação','Operacional'],['Ícaro','Radar','Instável'],['Pioneira','Comunicação','Operacional'],['Pioneira','Laboratório','Operacional']]}
+]}
+];
+const rewards=[['🔎','Scanner de Estruturas','Agora você identifica relações e terminais ocultos.'],['⚡','Pulso de Energia','Seu ataque de energia ficou mais forte e alcança uma área maior.'],['👁️','Visão Analítica','Inimigos, portais e terminais ficam destacados.'],['🛡️','Escudo ACID','Sua resistência aumentou.'],['🚀','Propulsor Quântico','Você se movimenta e corre mais rápido.'],['📡','Radar de Precisão','O radar revela inimigos próximos.']];
+function notify(t){$('notice').textContent=t;$('notice').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('notice').style.display='none',2600)}
+function equal(a,b){return JSON.stringify(a.map(r=>r.map(v=>v===null?'NULL':String(v))))===JSON.stringify(b.map(r=>r.map(v=>v===null?'NULL':String(v))))}
+function tableHtml(res){if(!res.length)return '<p>Comando executado. Nenhuma linha retornada.</p>';let r=res[res.length-1];return `<table><tr>${r.columns.map(c=>`<th>${c}</th>`).join('')}</tr>${r.values.map(row=>`<tr>${row.map(v=>`<td>${v===null?'NULL':String(v)}</td>`).join('')}</tr>`).join('')}</table><p>${r.values.length} linha(s) retornada(s).</p>`}
+function escapeHtml(v){return String(v??'NULL').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));}
+function renderTask(){let p=phases[phase],t=p&&p.tasks[taskIndex];if(!t){$('result').innerHTML='<p class="bad">Desafio indisponível. Recarregue a fase.</p>';return;}$('terminalEyebrow').textContent=`FASE ${phase+1} · ${p.topic}`;$('terminalTitle').textContent=p.title;$('taskCounter').textContent=`Desafio ${taskIndex+1} de 3 · ${solvedInPhase}/3 concluídos`;$('task').textContent=t.q;let names=[...new Set((t.q+' '+(t.hint||'')+' '+(t.sql||'')+' '+(t.verify||'')).match(/\b(naves|tripulantes|missoes|sistemas|telemetria|manutencoes|comunicacoes|experimentos|recursos|eventos)\b/g)||[])];let html='<div class="data-preview"><h3>🛰️ Dados de bordo relevantes para esta questão</h3>';if(!names.length)names=['naves'];for(let name of names){try{let r=db.exec(`SELECT * FROM ${name} LIMIT 6`);if(!r.length)continue;let a=r[0];html+=`<h3>${name}</h3><table><tr>${a.columns.map(c=>`<th>${escapeHtml(c)}</th>`).join('')}</tr>${a.values.map(row=>`<tr>${row.map(v=>`<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</table>`;}catch(e){}}html+='</div>';$('schema').innerHTML=html;$('sql').value='';$('result').innerHTML='';$('taskProgress').style.width=(taskIndex/3*100)+'%'}
+function openTerminal(){if(modal)return;if(!db){notify('O banco SQL ainda está carregando. Aguarde um instante e tente novamente.');return;}if(!terminalMesh||playerDistance(terminalMesh.position)>5.2){notify('Aproxime-se do terminal brilhante para acessar as questões.');return;}modal=true;$('interactPrompt').style.display='none';$('terminal').style.display='flex';renderTask();}
+function closeTerminal(){modal=false;$('terminal').style.display='none';}
+function runSQL(){
+ if(!db || !SQL_ENGINE){$('result').innerHTML='<p class="bad">O banco SQL não está disponível. Recarregue a página e aguarde o carregamento.</p>';return;}
+ if(!phases[phase] || !phases[phase].tasks[taskIndex]){$('result').innerHTML='<p class="bad">Não foi possível localizar este desafio. Recarregue a fase.</p>';return;}
+ let t=phases[phase].tasks[taskIndex],q=$('sql').value.trim();
+ if(!q){$('result').innerHTML='<p class="bad">Digite uma consulta SQL antes de executar.</p>';return;}
+ if(/;\s*\S/.test(q.replace(/;\s*$/,''))){$('result').innerHTML='<p class="bad">Regra de segurança: execute apenas um comando SQL por desafio.</p>';return;}
+ const forbidden=/\b(DROP|ALTER|ATTACH|DETACH|VACUUM)\b/i;
+ if(forbidden.test(q)){ $('result').innerHTML='<p class="bad">Esse comando não faz parte das permissões deste desafio.</p>';return; }
+ const snapshot=db.export();
+ try{
+   let actual=[];
+   if(t.kind==='view'){
+     if(!/^\s*CREATE\s+VIEW\b/i.test(q))throw new Error('Este desafio exige CREATE VIEW.');
+     // Permite repetir uma tentativa: remove somente a VIEW deste desafio antes de recriá-la.
+     const viewMatch=q.match(/^\s*CREATE\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`\[]?([A-Za-z_][A-Za-z0-9_]*)/i);
+     if(!viewMatch)throw new Error('Não foi possível identificar o nome da VIEW. Confira CREATE VIEW nome AS SELECT ...');
+     db.run('DROP VIEW IF EXISTS "'+viewMatch[1]+'"');
+     db.exec(q); actual=db.exec(t.verify);
+   }else if(t.kind==='mutation'){
+     if(!/^\s*(INSERT|UPDATE)\b/i.test(q))throw new Error('Este desafio exige INSERT ou UPDATE, conforme a missão.');
+     db.exec(q); actual=db.exec(t.verify);
+   }else{
+     if(!/^\s*SELECT\b/i.test(q))throw new Error('Este desafio exige uma consulta SELECT.');
+     actual=db.exec(q);
+   }
+   const expected=db.exec(t.check);
+   const got=actual.length?actual[actual.length-1].values:[];
+   const wanted=expected.length?expected[expected.length-1].values:[];
+   const normalize=rows=>rows.map(r=>r.map(v=>{
+     if(v===null)return 'NULL';
+     if(typeof v==='number' && Number.isFinite(v))return String(Math.round(v*1000000)/1000000);
+     return String(v).trim();
+   }));
+   const sortRows=rows=>rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b),'pt-BR'));
+   let left=normalize(got),right=normalize(wanted),expectedRows=normalize(t.exp);
+   // Os desafios verificam o conteúdo do resultado; a ordem só importa quando explicitamente solicitada.
+   if(!t.ordered){sortRows(left);sortRows(right);sortRows(expectedRows);}
+   const ok=JSON.stringify(left)===JSON.stringify(right) && JSON.stringify(left)===JSON.stringify(expectedRows);
+   if(!ok){db.close();db=new SQL_ENGINE.Database(snapshot);$('result').innerHTML=tableHtml(actual)+'<p class="bad">✖ O comando foi executado, mas o resultado não corresponde ao esperado. Confira os campos, o JOIN e o filtro.</p>';return;}
+   $('result').innerHTML=tableHtml(actual)+'<p class="good">✔ Consulta validada! Regra cumprida. Desafio concluído.</p>';
+   xp+=100;solvedInPhase++;$('scoreHud').textContent=xp+' XP';$('taskProgress').style.width=(solvedInPhase/3*100)+'%';
+   if(solvedInPhase===3){closeTerminal();completePhase();}
+   else{taskIndex++;setTimeout(()=>{if(modal)renderTask();else notify('Desafio concluído! Volte ao terminal para continuar.');},900);}
+ }catch(e){
+   db.close();db=new SQL_ENGINE.Database(snapshot);
+   $('result').innerHTML=`<p class="bad">Erro SQL: ${escapeHtml(e.message)}</p>`;
+ }
+}
+function hint(){let t=phases[phase].tasks[taskIndex];$('result').innerHTML=`<p style="color:#c4b5fd">💡 Dica: ${t.hint}</p>`}
+
+// Cutscenes em pixel art: pequenos quadros animados que contam a história entre setores.
+const pixelStories=[
+ {label:'CAPÍTULO 01 · CHEGADA',title:'Uma estação em silêncio',text:'A nave de resgate aproxima-se da Íris-9. Depois da tempestade de partículas, a estação perdeu contato com a Terra. Você é enviado para reativar seus sistemas.',frames:['O sinal de socorro surge no radar.','A nave de resgate acopla à estação.','Você entra na Íris-9 para iniciar o resgate.']},
+ {label:'CAPÍTULO 02 · CONTATO',title:'Um sinal entre os destroços',text:'Os corredores estão isolados. Um sinal fraco revela que parte da tripulação ainda está a bordo. É preciso reconstruir as conexões e localizar cada pessoa.',frames:['Um pedido de ajuda atravessa o rádio.','O mapa da tripulação reaparece no terminal.','A rota para os outros setores é liberada.']},
+ {label:'CAPÍTULO 03 · MEMÓRIA',title:'O coração de dados',text:'Os registros da estação foram fragmentados. Ao recuperar as visualizações e relacionar os dados, você encontra a localização da equipe e o estado real da nave.',frames:['Os arquivos corrompidos são reunidos.','As telas voltam a exibir os dados vitais.','A posição da tripulação é identificada.']},
+ {label:'CAPÍTULO 04 · REPARO',title:'Devolvendo energia à Íris-9',text:'Os sistemas de suporte e comunicação estão instáveis. Cada reparo aproxima a equipe do ponto de encontro e prepara a nave para deixar a órbita.',frames:['A equipe de manutenção recebe o alerta.','O núcleo de energia volta a funcionar.','As portas do módulo de encontro se abrem.']},
+ {label:'CAPÍTULO 05 · RETORNO',title:'Preparar para voltar',text:'Com os dados recuperados e os sistemas reativados, a tripulação se reúne no hangar. Só falta concluir os últimos comandos e preparar a nave para a viagem de volta à Terra.',frames:['A última verificação confirma a nave segura.','A tripulação embarca no módulo de retorno.','Os motores começam a aquecer para a partida.']}
+];
+let pixelStoryTimer=0,pixelStoryRaf=0,pixelStoryDone=null;
+function pixelRect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function drawPixelStory(stage,frame,finalScene){
+ const c=$('pixelStoryCanvas'),ctx=c.getContext('2d'),w=320,h=180;
+ ctx.clearRect(0,0,w,h);pixelRect(ctx,0,0,w,h,'#070713');
+ // Estrelas cintilantes, desenhadas em blocos para manter o estilo pixel art.
+ for(let i=0;i<48;i++){let x=(i*67+13)%320,y=(i*43+19)%130;pixelRect(ctx,x,y, i%7===0?3:2, i%7===0?3:2, i%3===0?'#d9b9ff':'#68759f');}
+ pixelRect(ctx,0,137,320,43,'#0b1020');
+ // Planeta azul ao fundo.
+ pixelRect(ctx,244,20,42,4,'#354d83');pixelRect(ctx,236,24,58,8,'#354d83');pixelRect(ctx,232,32,66,24,'#263d72');pixelRect(ctx,240,56,50,7,'#172b57');
+ pixelRect(ctx,244,29,10,7,'#7b8fc0');pixelRect(ctx,270,43,12,7,'#526da8');
+ const drawShip=(x,y,scale=1,thruster=false)=>{
+   const r=(a,b,d,e,col)=>pixelRect(ctx,x+a*scale,y+b*scale,d*scale,e*scale,col);
+   r(9,0,35,6,'#aeb8d0');r(0,6,58,12,'#7887a8');r(8,18,42,7,'#465574');r(19,-5,17,7,'#d8dff0');
+   r(17,8,9,6,'#5bd1e8');r(33,8,9,6,'#5bd1e8');r(25,18,10,7,'#aeb8d0');
+   r(4,18,9,5,'#29334f');r(47,18,8,5,'#29334f');
+   if(thruster){r(-5,9,6,6,'#ffb35f');r(-11,10,6,4,'#f06c78');}
+ };
+ const drawStation=(x,y)=>{
+   pixelRect(ctx,x,y,96,42,'#4d4565');pixelRect(ctx,x+8,y-9,80,9,'#77718e');pixelRect(ctx,x+13,y+9,70,23,'#25283f');
+   for(let i=0;i<5;i++){pixelRect(ctx,x+17+i*13,y+14,7,9,i%2?'#a76bc8':'#6f8fb8');}
+   pixelRect(ctx,x+43,y-15,9,15,'#8c82a5');pixelRect(ctx,x+35,y-20,25,5,'#a8a1bd');
+   pixelRect(ctx,x-12,y+14,12,12,'#766b91');pixelRect(ctx,x+96,y+14,12,12,'#766b91');
+ };
+ const drawAstronaut=(x,y,pose=0)=>{
+   pixelRect(ctx,x+5,y,12,12,'#d8d5e4');pixelRect(ctx,x+3,y+2,16,10,'#9999b9');pixelRect(ctx,x+6,y+4,11,5,'#4c5278');
+   pixelRect(ctx,x+4,y+12,14,15,'#a8a5bd');pixelRect(ctx,x+1,y+14,4,11,'#77738e');pixelRect(ctx,x+17,y+14,4,11,'#77738e');
+   pixelRect(ctx,x+5,y+27,5,12,'#77758e');pixelRect(ctx,x+13,y+27,5,12,'#77758e');
+   pixelRect(ctx,x+8,y+16,6,4,'#b66bd2');pixelRect(ctx,x+5,y+37,7,3,'#c6c4d5');pixelRect(ctx,x+13,y+37,7,3,'#c6c4d5');
+   if(pose){pixelRect(ctx,x+18,y+14,8,3,'#a8a5bd');pixelRect(ctx,x+24,y+10,4,7,'#a8a5bd');}
+ };
+ const drawEarth=()=>{
+   pixelRect(ctx,213,25,62,6,'#345d9b');pixelRect(ctx,205,31,78,8,'#3e72b2');pixelRect(ctx,201,39,86,34,'#3263a1');pixelRect(ctx,211,73,66,8,'#24477d');
+   pixelRect(ctx,218,40,16,8,'#58a77e');pixelRect(ctx,242,51,21,10,'#69b58a');pixelRect(ctx,266,38,12,8,'#79bd91');
+   pixelRect(ctx,196,33,5,42,'#a5c9ff');pixelRect(ctx,287,36,4,36,'#a5c9ff');
+ };
+ if(finalScene){
+   if(frame===0){
+     drawStation(104,61);drawAstronaut(145,98,1);drawAstronaut(174,98,0);drawAstronaut(202,98,1);
+     pixelRect(ctx,137,91,78,3,'#d3a8ee');pixelRect(ctx,155,83,36,3,'#d3a8ee');
+   }else if(frame===1){
+     drawEarth();drawShip(88,82,1.35,true);drawAstronaut(156,107,1);
+     pixelRect(ctx,0,145,320,35,'#111a2b');
+   }else{
+     drawEarth();drawShip(103,72,1.7,true);pixelRect(ctx,0,145,320,35,'#10192b');
+     pixelRect(ctx,20,152,90,3,'#6b8dc3');pixelRect(ctx,210,152,70,3,'#6b8dc3');
+   }
+ }else{
+   if(stage===0){drawStation(170,69);drawShip(frame===0?28:frame===1?74:112,frame===2?72:82,frame===2?1.1:.9,frame===2);}
+   if(stage===1){drawStation(150,65);drawAstronaut(52+frame*14,93,frame===2);pixelRect(ctx,35,55,66,30,'#202747');pixelRect(ctx,43,62,50,3,'#68c6df');pixelRect(ctx,43,70,34,3,'#b77de0');}
+   if(stage===2){drawStation(112,63);pixelRect(ctx,38,35,80,44,'#171a32');for(let i=0;i<4;i++){pixelRect(ctx,45,42+i*8,frame===1?64:48,3,i%2?'#7f6bb5':'#59b6c9');}drawAstronaut(207,94,frame===2);}
+   if(stage===3){drawStation(122,65);drawAstronaut(73,94,1);pixelRect(ctx,207,55,54,43,'#22243b');pixelRect(ctx,216,63,36,4,'#8ed5bd');pixelRect(ctx,216,73,28,4,'#9b73ce');if(frame>0)pixelRect(ctx,233,86,10,6,'#ffc36e');}
+   if(stage===4){drawStation(14,67);drawAstronaut(50,99,1);drawShip(frame===0?130:frame===1?153:190,frame===2?77:90,1.05,true);if(frame===2)drawEarth();}
+ }
+ // Bordas e scanlines discretas, mantendo os pixels nítidos.
+ for(let y=0;y<180;y+=4)pixelRect(ctx,0,y,320,1,'#ffffff08');
+ pixelRect(ctx,0,0,320,2,'#a875c9');pixelRect(ctx,0,178,320,2,'#a875c9');
+}
+function showPixelStory(stage,finalScene,onDone){
+ clearTimeout(pixelStoryTimer);cancelAnimationFrame(pixelStoryRaf);pixelStoryDone=onDone||null;
+ const overlay=$('pixelStory'),title=$('pixelStoryTitle'),copy=$('pixelStoryText'),label=$('pixelStoryLabel'),frameLabel=$('pixelStoryFrame');
+ const story=finalScene?{label:'EPÍLOGO · VOLTA PARA CASA',title:'A tripulação está reunida',text:'Depois de restaurar a Íris-9, você reencontra a tripulação. Todos embarcam na nave de resgate e seguem viagem. A Terra aparece no horizonte: a missão terminou, e todos estão voltando para casa.',frames:['As portas do hangar se abrem.','A tripulação se reúne e embarca.','A nave parte e a Terra surge no horizonte.']} : pixelStories[stage];
+ let frame=0;modal=true;overlay.style.display='flex';label.textContent=story.label;title.textContent=story.title;copy.textContent=story.text;
+ const draw=()=>{drawPixelStory(stage,frame,finalScene);frameLabel.textContent=`QUADRO ${frame+1}/3`;};
+ draw();
+ const started=performance.now();
+ const tick=now=>{
+   const elapsed=now-started;const next=Math.min(2,Math.floor(elapsed/1900));
+   if(next!==frame){frame=next;draw();}
+   if(elapsed<5700){pixelStoryRaf=requestAnimationFrame(tick);}
+   else finish();
+ };
+ const finish=()=>{cancelAnimationFrame(pixelStoryRaf);overlay.style.display='none';modal=false;const cb=pixelStoryDone;pixelStoryDone=null;if(cb)cb();};
+ $('pixelStorySkip').onclick=finish;
+ pixelStoryRaf=requestAnimationFrame(tick);
+}
+
+function completePhase(){let r=rewards[phase];powers.push(r[1]);$('powerup').style.display='flex';$('rewardIcon').textContent=r[0];$('rewardTitle').textContent=r[1]+' desbloqueado!';$('rewardText').textContent=r[2];$('powerHud').textContent=r[1];if(phase===3)health=Math.min(100,health+35);$('healthHud').textContent=health}
+function nextPhase(){
+ $('powerup').style.display='none';phase++;
+ if(phase>=phases.length){
+   $('finalText').textContent=`Você concluiu as 5 fases e os 15 desafios SQL, acumulando ${xp} XP. A tripulação foi resgatada, a Íris-9 está segura e a nave está retornando à Terra.`;
+   showPixelStory(4,true,()=>{$('finish').style.display='flex';});return;
+ }
+ taskIndex=0;solvedInPhase=0;buildRoom();$('phaseHud').textContent=`FASE ${phase+1}/5`;
+ showPixelStory(phase,false,()=>notify(`Novo setor: ${phases[phase].title}. Encontre o terminal!`));
+}
+$('startBtn').onclick=()=>{if(!db){location.reload();return;}$('start').style.display='none';initGame();showPixelStory(0,false,()=>notify('Encontre o terminal e inicie a recuperação da Íris-9.'));};$('howBtn').onclick=()=>{$('howText').style.display=$('howText').style.display==='none'?'block':'none'};$('runBtn').onclick=runSQL;$('hintBtn').onclick=hint;$('closeBtn').onclick=closeTerminal;$('continueBtn').onclick=nextPhase;
+$('sql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();runSQL()}});
+function initGame(){try{if(!window.THREE){throw new Error('A biblioteca Three.js não foi carregada. Verifique a conexão com a internet.');}scene=new THREE.Scene();scene.background=new THREE.Color(0x070711);scene.fog=new THREE.Fog(0x100b1c,18,54);camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0x9d83bd,0x080711,1.05));let light=new THREE.PointLight(0x9b54c9,2.5,42);light.position.set(0,8,0);light.castShadow=true;light.shadow.mapSize.set(1024,1024);scene.add(light);scene.add(new THREE.AmbientLight(0x80629e,.42));buildRoom();makeWeapon();document.addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='Enter'||e.key==='Enter')&&!modal){e.preventDefault();openTerminal()}if(e.code==='Escape'&&modal)closeTerminal();if(e.code==='KeyF'&&!modal)attack();if(e.code==='Space'&&onGround&&!modal){e.preventDefault();velocityY=6;onGround=false}} ,true);document.addEventListener('keyup',e=>keys[e.code]=false,true);document.addEventListener('mousedown',e=>{if(e.button===0&&!modal)attack()});$('attackTouch').onclick=attack;$('interactTouch').onclick=()=>openTerminal();window.addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();notify('O navegador perdeu o contexto gráfico. Recarregue a página para reiniciar o cenário.');});animate();}catch(err){console.error('Falha ao iniciar cenário 3D:',err);notify('Falha ao iniciar o cenário 3D: '+(err.message||err));$('start').style.display='flex';$('dbStatus').textContent='Erro no cenário 3D. Confira a conexão e recarregue a página.';$('dbStatus').style.color='#ff9eaf';}}
+function mat(color,em=0){return new THREE.MeshStandardMaterial({color,roughness:.72,metalness:.25,emissive:color,emissiveIntensity:em})}
+function box(w,h,d,x,y,z,m,solid=false){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=solid;o.receiveShadow=solid;scene.add(o);objects.push(o);if(solid)solidMeshes.push(o);return o}
+function buildRoom(){if(!scene)return;if(playerMesh)scene.remove(playerMesh);for(let o of [...objects])scene.remove(o);objects=[];phaseEnemies=[];colliders=[];solidMeshes=[];const themes=[{floor:0x11101b,wall:0x21172d,trim:0x75449b,accent:0x9d4bc9,glass:0x20314b},{floor:0x10121e,wall:0x1d2032,trim:0x8050a8,accent:0xb45bd0,glass:0x18344a},{floor:0x15101e,wall:0x2a1835,trim:0x9855b5,accent:0xc16acb,glass:0x282344},{floor:0x0c111b,wall:0x1a1c2c,trim:0x69438f,accent:0x9d5cc5,glass:0x17334a},{floor:0x11101a,wall:0x26182f,trim:0x9253a9,accent:0xb45bc7,glass:0x1e2947}];let theme=themes[phase%5];let floor=mat(theme.floor,.16),wall=mat(theme.wall,.12),trim=mat(theme.trim,1.25),dark=mat(0x190b2b);box(30,.5,30,0,-.3,0,floor);box(30,5,.5,0,2.2,-15,wall,true);box(30,5,.5,0,2.2,15,wall,true);box(.5,5,30,-15,2.2,0,wall,true);box(.5,5,30,15,2.2,0,wall,true);colliders.push({x:0,z:-15,rx:15,rz:.7},{x:0,z:15,rx:15,rz:.7},{x:-15,z:0,rx:.7,rz:15},{x:15,z:0,rx:.7,rz:15});for(let i=-12;i<=12;i+=3){box(.08,4,.08,i,1.8,-14.7,trim);box(.08,4,.08,i,1.8,14.7,trim);box(.08,4,.08,-14.7,1.8,i,trim);box(.08,4,.08,14.7,1.8,i,trim)}
+// Revestimento de nave: placas de casco, grelhas no piso, trilhos de teto e vigias blindadas.
+let hull=mat(0x090b16),plate=mat(0x282236,.08),edge=mat(theme.trim,.8);
+for(let x=-12;x<=12;x+=4){
+ box(.055,.025,27,x,.0,0,edge);
+ box(3.7,.055,.16,x,4.82,0,plate);
+ box(.12,.08,27,x,4.82,0,edge);
+}
+for(let z=-12;z<=12;z+=4){
+ box(27,.025,.055,0,.0,z,edge);
+ box(.12,.08,3.7,-14.55,2.1,z,edge);
+ box(.12,.08,3.7,14.55,2.1,z,edge);
+}
+// Vigias laterais com moldura grossa e um campo estelar visível além do casco.
+let windowMat=new THREE.MeshStandardMaterial({color:theme.glass,emissive:theme.glass,emissiveIntensity:.42,metalness:.7,roughness:.2});
+for(let side of [-1,1]){
+ for(let z of [-9,0,9]){
+  box(.22,2.45,4.2,side*14.48,2.65,z,plate);
+  let pane=new THREE.Mesh(new THREE.PlaneGeometry(3.55,1.82),windowMat);
+  pane.position.set(side*14.34,2.68,z);pane.rotation.y=side*Math.PI/2;scene.add(pane);objects.push(pane);
+  for(let n=0;n<18;n++){
+   let star=new THREE.Mesh(new THREE.SphereGeometry(.025+(n%3)*.012,6,6),new THREE.MeshBasicMaterial({color:n%4===0?0xd4b5ff:0x9bb4d9}));
+   star.position.set(side*14.29,1.95+(n*37%140)/100,z-1.55+(n*23%300)/100);scene.add(star);objects.push(star);
+  }
+  box(.16,.12,4.35,side*14.25,3.91,z,edge);
+  box(.16,.12,4.35,side*14.25,1.39,z,edge);
+ }
+}
+// Anteparo e porta de pressão no fundo do corredor.
+box(8,.28,.32,0,4.55,-14.55,plate);
+box(7,.12,.2,0,4.34,-14.32,edge);
+box(5.8,3.5,.18,0,2.05,-14.48,hull);
+box(5.2,3.05,.1,0,2.05,-14.34,plate);
+for(let x of [-2.75,2.75]){box(.14,3.7,.24,x,2,-14.2,edge);}
+for(let y of [.35,3.65]){box(5.6,.14,.24,0,y,-14.2,edge);}
+
+// Obstáculos sólidos con colisión: cajas, pilares y barreras distribuidos en el sector.
+let obstacleSpots=[[-9,-7],[ -3,-8],[6,-8],[10,-2],[-10,3],[-4,1],[4,2],[9,8],[-7,9],[1,9]];for(let i=0;i<obstacleSpots.length;i++){let [x,z]=obstacleSpots[i];if(Math.abs(x)<2&&z>3)continue;let w=i%3===0?2.2:1.6,d=i%2===0?1.7:2.1,h=i%3===1?2.8:1.8;box(w,h,d,x,h/2,z,dark,true);box(w+.06,.12,d+.06,x,h+.04,z,trim);colliders.push({x,z,rx:w/2+.48,rz:d/2+.48});}
+let glow=mat(0x658cff,1.8);terminalMesh=box(1.5,1.5,.5,0,.8,-7,glow);terminalMesh.userData.terminal=true;
+// Comandante Lia: personagem humanoide 3D no ponto de extração, substituindo o marcador circular.
+let guide=new THREE.Group();
+let gSuit=mat(0xaaa8b9,.04),gArmor=mat(0x252238,.12),gJoint=mat(0x11111c),gGlow=mat(0x9d62c8,1.0);
+let gTorso=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,1.36,16),gSuit);gTorso.position.y=1.12;guide.add(gTorso);
+let gChest=new THREE.Mesh(new THREE.BoxGeometry(.48,.38,.12),gArmor);gChest.position.set(0,1.22,-.32);guide.add(gChest);
+let gBadge=new THREE.Mesh(new THREE.OctahedronGeometry(.11,1),gGlow);gBadge.position.set(0,1.24,-.4);guide.add(gBadge);
+let gHead=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),gSuit);gHead.position.y=1.93;guide.add(gHead);
+let gHelmet=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),gArmor);gHelmet.scale.set(1,1.08,.95);gHelmet.position.y=1.96;guide.add(gHelmet);
+let gVisor=new THREE.Mesh(new THREE.SphereGeometry(.275,20,16),new THREE.MeshStandardMaterial({color:0x46345e,metalness:.85,roughness:.12,emissive:0x351c4e,emissiveIntensity:.5,transparent:true,opacity:.92}));gVisor.scale.set(1,.72,.34);gVisor.position.set(0,1.98,-.19);guide.add(gVisor);
+let gPack=new THREE.Mesh(new THREE.BoxGeometry(.62,.72,.32),gArmor);gPack.position.set(0,1.12,.34);guide.add(gPack);
+for(let side of [-1,1]){
+ let arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.74,12),gSuit);arm.position.set(side*.53,1.12,0);arm.rotation.z=side*-.12;guide.add(arm);let shoulder=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),gArmor);shoulder.position.set(side*.53,1.48,0);guide.add(shoulder);
+ let glove=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),gArmor);glove.position.set(side*.56,.72,-.02);guide.add(glove);
+ let leg=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.82,12),gSuit);leg.position.set(side*.2,.38,0);guide.add(leg);let knee=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),gArmor);knee.position.set(side*.2,.38,-.02);guide.add(knee);
+ let boot=new THREE.Mesh(new THREE.BoxGeometry(.3,.17,.42),gArmor);boot.position.set(side*.2,.12,-.07);guide.add(boot);
+ let lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.045,.04),gGlow);lamp.position.set(side*.53,1.15,-.14);guide.add(lamp);
+}
+guide.position.set(0,0,-11);guide.rotation.y=Math.PI;scene.add(guide);objects.push(guide);portalMesh=guide;
+// Astronauta 3D com traje espacial reforçado, detalhes luminosos e articulações animáveis.
+playerMesh=new THREE.Group();legPivots=[];armPivots=[];
+let suit=mat(0xb9b5c9),armor=mat(0x28233b),joint=mat(0x11101b),cyan=mat(0x9b65c5,.85),gold=mat(0x9b7aaf,.35),visor=new THREE.MeshStandardMaterial({color:0xb9c8ff,metalness:.82,roughness:.14,emissive:0x4642a8,emissiveIntensity:1.0});
+let torso=new THREE.Mesh(new THREE.BoxGeometry(.78,.92,.46),suit);torso.position.y=1.08;playerMesh.add(torso);
+let chest=new THREE.Mesh(new THREE.BoxGeometry(.5,.42,.055),armor);chest.position.set(0,1.18,-.245);playerMesh.add(chest);
+let chestLight=new THREE.Mesh(new THREE.BoxGeometry(.26,.07,.025),cyan);chestLight.position.set(0,1.28,-.28);playerMesh.add(chestLight);
+let emblem=new THREE.Mesh(new THREE.CircleGeometry(.09,16),gold);emblem.position.set(0,1.02,-.28);playerMesh.add(emblem);
+let collar=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,8,20),gold);collar.rotation.x=Math.PI/2;collar.position.y=1.57;playerMesh.add(collar);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.39,24,18),suit);head.position.y=1.78;playerMesh.add(head);
+// Visor transparente e rosto simpático visível na frente do capacete.
+let glass=new THREE.Mesh(new THREE.SphereGeometry(.30,24,18),new THREE.MeshStandardMaterial({color:0xd6d8ff,metalness:.25,roughness:.28,transparent:true,opacity:.38,emissive:0x4642a8,emissiveIntensity:.28}));glass.scale.set(1,.78,.48);glass.position.set(0,1.8,-.255);playerMesh.add(glass);
+let faceMat=new THREE.MeshStandardMaterial({color:0x102943,roughness:.42,emissive:0x151944,emissiveIntensity:.35});
+for(let side of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),faceMat);eye.position.set(side*.105,1.83,-.405);playerMesh.add(eye);let shine=new THREE.Mesh(new THREE.SphereGeometry(.014,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));shine.position.set(side*.105-.012,1.85,-.444);playerMesh.add(shine);}
+let smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,18,Math.PI),faceMat);smile.rotation.z=Math.PI;smile.position.set(0,1.70,-.414);playerMesh.add(smile);
+let visorRim=new THREE.Mesh(new THREE.TorusGeometry(.31,.025,8,24),armor);visorRim.scale.set(1,.78,1);visorRim.position.set(0,1.8,-.235);playerMesh.add(visorRim);
+let pack=new THREE.Mesh(new THREE.BoxGeometry(.54,.72,.3),armor);pack.position.set(0,1.12,.36);playerMesh.add(pack);
+for(let side of [-1,1]){let tank=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.58,10),joint);tank.position.set(side*.34,1.13,.39);playerMesh.add(tank);let tankLight=new THREE.Mesh(new THREE.BoxGeometry(.08,.28,.035),cyan);tankLight.position.set(side*.34,1.15,.535);playerMesh.add(tankLight);}
+let belt=new THREE.Mesh(new THREE.BoxGeometry(.8,.14,.5),armor);belt.position.y=.68;playerMesh.add(belt);let buckle=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.04),gold);buckle.position.set(0,.68,-.27);playerMesh.add(buckle);
+for(let side of [-1,1]){
+ let legPivot=new THREE.Group();legPivot.position.set(side*.21,.64,0);playerMesh.add(legPivot);legPivots.push(legPivot);
+ let thigh=new THREE.Mesh(new THREE.BoxGeometry(.27,.38,.31),suit);thigh.position.y=-.2;legPivot.add(thigh);
+ let knee=new THREE.Mesh(new THREE.BoxGeometry(.29,.16,.34),armor);knee.position.set(0,-.39,-.015);legPivot.add(knee);
+ let shin=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.29),joint);shin.position.set(0,-.57,0);legPivot.add(shin);
+ let boot=new THREE.Mesh(new THREE.BoxGeometry(.31,.17,.42),armor);boot.position.set(0,-.72,-.06);legPivot.add(boot);
+ let bootGlow=new THREE.Mesh(new THREE.BoxGeometry(.23,.035,.035),cyan);bootGlow.position.set(0,-.72,-.275);legPivot.add(bootGlow);
+ let armPivot=new THREE.Group();armPivot.position.set(side*.48,1.38,0);playerMesh.add(armPivot);armPivots.push(armPivot);
+ let upper=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.27),suit);upper.position.y=-.22;armPivot.add(upper);
+ let shoulder=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),armor);shoulder.position.set(0,-.04,0);armPivot.add(shoulder);
+ let forearm=new THREE.Mesh(new THREE.BoxGeometry(.23,.29,.25),armor);forearm.position.set(0,-.52,-.015);armPivot.add(forearm);
+ let glove=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),joint);glove.position.set(0,-.72,-.015);armPivot.add(glove);
+ let armStripe=new THREE.Mesh(new THREE.BoxGeometry(.245,.055,.28),cyan);armStripe.position.set(0,-.36,-.01);armPivot.add(armStripe);
+}
+playerMesh.position.set(0,0,5);playerMesh.visible=false;scene.add(playerMesh);player={x:0,z:5};yaw=0;cameraYaw=0;
+for(let i=0;i<Math.min(phase+1,5);i++){
+ let e=new THREE.Group();let animatedArms=[];let skinColors=[0xd34bff,0xff59c7,0x9d58ff,0xe38cff,0x7d35c9];let skin=mat(skinColors[(phase+i)%skinColors.length],.12),belly=mat(0xc9caff,.08),darkFace=mat(0x29265f,.08),eyeMat=new THREE.MeshStandardMaterial({color:0xf0efff,roughness:.25}),pupil=mat(0x282b55,.1);
+ let body;if(phase===0){body=new THREE.Mesh(new THREE.ConeGeometry(.72,1.8,7),skin);body.position.y=1;body.rotation.y=Math.PI/7;}else if(phase===1){body=new THREE.Mesh(new THREE.IcosahedronGeometry(.82,1),skin);body.position.y=1;}else if(phase===2){body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,1.55,12),skin);body.position.y=1.05;}else if(phase===3){body=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.45,.9),skin);body.position.y=1;}else{body=new THREE.Mesh(new THREE.TorusKnotGeometry(.48,.24,64,10),skin);body.position.y=1.05;}body.scale.set(.9,1.15,.72);e.add(body);for(let hs of [-1,1]){let horn=new THREE.Mesh(new THREE.ConeGeometry(.16,.55,7),mat(phase%2?0xff8be8:0xe7a0ff,.55));horn.position.set(hs*.43,1.72,-.02);horn.rotation.z=hs*-.48;e.add(horn);}let core=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),mat(0xffd1fb,1.4));core.position.set(0,.72,-.55);e.add(core);
+ let bellyPatch=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),belly);bellyPatch.scale.set(.86,1.05,.18);bellyPatch.position.set(0,.92,-.48);e.add(bellyPatch);
+ // olho único grande e expressivo, inspirado no monstrinho de referência
+ let eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.235,20,16),eyeMat);eyeWhite.scale.set(1,.9,.48);eyeWhite.position.set(0,1.36,-.57);e.add(eyeWhite);
+ let iris=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),mat(0xc3a8ff,.2));iris.position.set(0,1.34,-.685);e.add(iris);
+ let pupilMesh=new THREE.Mesh(new THREE.SphereGeometry(.062,12,10),pupil);pupilMesh.position.set(0,1.34,-.735);e.add(pupilMesh);
+ let mouth=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24,Math.PI),darkFace);mouth.rotation.z=Math.PI;mouth.position.set(0,.94,-.62);e.add(mouth);
+ // braços curvados e mãos arredondadas
+ for(let side of [-1,1]){let curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.48,1.18,-.02),new THREE.Vector3(side*.88,1.48,-.04),new THREE.Vector3(side*1.02,1.16,-.08),new THREE.Vector3(side*.82,.98,-.12)]);let arm=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.16,10,false),skin);e.add(arm);animatedArms.push(arm);let fist=new THREE.Mesh(new THREE.SphereGeometry(.19,14,12),skin);fist.position.set(side*.82,.96,-.12);e.add(fist);let digit=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);digit.position.set(side*.91,1.08,-.22);e.add(digit);}
+ // pequenas antenas enroladas no topo
+ for(let side of [-1,1]){let horn=new THREE.Mesh(new THREE.TorusGeometry(.16,.065,8,18,Math.PI*1.45),skin);horn.rotation.z=side===-1?-.65:.65;horn.position.set(side*.34,1.92,0);e.add(horn);}
+ for(let side of [-1,1]){let foot=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);foot.scale.set(1,.7,1.2);foot.position.set(side*.25,.18,0);e.add(foot);}
+ e.position.set(-9+i*4,0,-1+(i%2)*4);scene.add(e);phaseEnemies.push({mesh:e,hp:4+phase+Math.floor(phase/2),maxHp:4+phase+Math.floor(phase/2),base:e.position.clone(),angle:i,bob:i*.8,arms:animatedArms,walk:i*.9,home:e.position.clone()});objects.push(e)
+ }
+updateCamera();}
+function updateCamera(dt=1){
+ if(!playerMesh || !camera) return;
+ camera.position.set(playerMesh.position.x, playerMesh.position.y+1.62, playerMesh.position.z);
+ const lookDir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ camera.lookAt(camera.position.clone().add(lookDir));
+}
+function blocked(x,z){if(Math.abs(x)>13.55||Math.abs(z)>13.55)return true;return colliders.some(c=>Math.abs(x-c.x)<c.rx&&Math.abs(z-c.z)<c.rz)}
+function makeWeapon(){let group=new THREE.Group();let handle=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.55,8),mat(0x343b78));handle.rotation.x=Math.PI/2;handle.position.z=-.22;group.add(handle);let blade=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.15),new THREE.MeshStandardMaterial({color:0x9cf8ff,emissive:0x658cff,emissiveIntensity:1.8,metalness:.8,roughness:.2}));blade.position.z=-.95;group.add(blade);let guard=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,.12),mat(0xb18cff,1));guard.position.z=-.48;group.add(guard);weapon=group;if(playerMesh){weapon.position.set(.55,1.05,-.05);playerMesh.add(weapon)}}
+function playerDistance(v){let origin=playerMesh?playerMesh.position:camera.position;return Math.hypot(origin.x-v.x,origin.z-v.z)}
+function attack(){if(modal||attackCooldown>0)return;attackCooldown=.68;attackAnim=.42;let dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));let hit=false;phaseEnemies.forEach(e=>{if(e.hp<=0)return;let to=e.mesh.position.clone().sub(playerMesh.position);to.y=0;let dist=to.length();if(dist<(powers.includes('Pulso de Energia')?3.6:2.35)&&dir.dot(to.normalize())>(powers.includes('Pulso de Energia')?.05:.48)){e.hp--;hit=true;e.hitPulse=.22;notify(`⚔ Acerto! Resistência do inimigo: ${e.hp}/${e.maxHp}`);if(e.hp<=0){e.mesh.visible=false;xp+=25;$('scoreHud').textContent=xp+' XP';}}});if(!hit)notify('A espada não alcançou nenhum inimigo. Aproxime-se e mire melhor!');}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(!modal&&playerMesh){
+ let sprinting=keys.ShiftLeft||keys.ShiftRight;let speed=(sprinting?10.5:4.6)*(powers.includes('Propulsor Quântico')?1.3:1);
+ if(keys.KeyA||keys.ArrowLeft)yaw+=2.25*dt;if(keys.KeyD||keys.ArrowRight)yaw-=2.25*dt;yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));let amount=0;
+ if(keys.KeyW||keys.ArrowUp)amount+=speed*dt;if(keys.KeyS||keys.ArrowDown)amount-=speed*dt;
+ let nx=playerMesh.position.x+forward.x*amount,nz=playerMesh.position.z+forward.z*amount;
+ if(!blocked(nx,playerMesh.position.z))playerMesh.position.x=nx;if(!blocked(playerMesh.position.x,nz))playerMesh.position.z=nz;
+ player.x=playerMesh.position.x;player.z=playerMesh.position.z;
+ let moving=Math.abs(amount)>.001; if(moving){runClock+=dt*(sprinting?17:10.5);wasMoving=true;}else{wasMoving=false;}
+ let swing=moving?Math.sin(runClock)*.62:0;legPivots.forEach((p,i)=>{p.rotation.x=i===0?swing:-swing;});armPivots.forEach((p,i)=>{p.rotation.x=i===0?-swing*.72:swing*.72;});if(attackAnim>0){attackAnim=Math.max(0,attackAnim-dt);let t=1-attackAnim/.42;let arc=Math.sin(Math.min(1,t*1.18)*Math.PI);if(weapon){weapon.rotation.y=-.95*arc;weapon.rotation.z=-.28*arc;weapon.rotation.x=.12*arc;}if(armPivots[1])armPivots[1].rotation.x=-.9*arc-.15;}else if(weapon){weapon.rotation.set(0,0,0);}
+ playerMesh.position.y=(!onGround||velocityY!==0)?playerMesh.position.y:0;
+ if(!onGround||velocityY!==0){playerMesh.position.y+=velocityY*dt;velocityY-=15*dt;if(playerMesh.position.y<=0){playerMesh.position.y=0;velocityY=0;onGround=true;}}
+ playerMesh.rotation.y=yaw;updateCamera(dt);
+ phaseEnemies.forEach((e,i)=>{if(!e.mesh.visible)return;e.angle+=dt*(.55+i*.08);e.walk+=dt*5.2;let dx=playerMesh.position.x-e.mesh.position.x,dz=playerMesh.position.z-e.mesh.position.z,distToPlayer=Math.hypot(dx,dz);let chasing=distToPlayer<9&&distToPlayer>1.55; if(chasing){let chaseSpeed=1.05+phase*.09;e.mesh.position.x+=dx/(distToPlayer||1)*chaseSpeed*dt;e.mesh.position.z+=dz/(distToPlayer||1)*chaseSpeed*dt;e.mesh.rotation.y=Math.atan2(-dx,-dz);}else{let wanderX=e.home.x+Math.sin(e.angle)*1.25,wanderZ=e.home.z+Math.cos(e.angle*.8)*1.05;e.mesh.position.x+=(wanderX-e.mesh.position.x)*Math.min(1,dt*.9);e.mesh.position.z+=(wanderZ-e.mesh.position.z)*Math.min(1,dt*.9);}e.mesh.position.y=.035+Math.abs(Math.sin(e.walk))*((chasing)?.10:.055);e.mesh.rotation.z=Math.sin(e.walk*.5)*.045;e.mesh.scale.y=1+Math.sin(e.walk*2)*.025;if(e.hitPulse>0){e.hitPulse=Math.max(0,e.hitPulse-dt);let pulse=Math.sin((.22-e.hitPulse)/.22*Math.PI);e.mesh.scale.x=1-.16*pulse;e.mesh.scale.z=1-.16*pulse;}else{e.mesh.scale.x=1;e.mesh.scale.z=1;}e.arms.forEach((a,j)=>{a.rotation.x=Math.sin(e.walk+(j*Math.PI))*.14;a.rotation.z=Math.sin(e.walk*.7+j)*.08;});if(powers.includes('Visão Analítica')||powers.includes('Radar de Precisão')||powers.includes('Scanner de Estruturas'))e.mesh.children[0].material.emissiveIntensity=1.6;let contactDist=Math.hypot(e.mesh.position.x-playerMesh.position.x,e.mesh.position.z-playerMesh.position.z);if(contactDist<1.75&&invuln<=0){let damage=powers.includes('Escudo ACID')?5:12;health=Math.max(0,health-damage);invuln=1.15;damageFlashTimer=.28;$('healthHud').textContent=health;$('healthValue').textContent=health+'%';$('healthFill').style.width=health+'%';$('damageFlash').style.opacity='1';notify(`⚠ O monstro atingiu você! -${damage} de integridade. Afaste-se!`);let away=new THREE.Vector3(playerMesh.position.x-e.mesh.position.x,0,playerMesh.position.z-e.mesh.position.z).normalize();playerMesh.position.x+=away.x*.75;playerMesh.position.z+=away.z*.75;if(health<=0){health=100;playerMesh.position.set(0,0,5);player={x:0,z:5};$('healthHud').textContent=health;$('healthValue').textContent='100%';$('healthFill').style.width='100%';notify('🛡️ Integridade esgotada! O traje foi restaurado no ponto de retorno.');}}});
+ if(invuln>0)invuln-=dt;if(damageFlashTimer>0){damageFlashTimer-=dt;if(damageFlashTimer<=0)$('damageFlash').style.opacity='0';}if(attackCooldown>0)attackCooldown-=dt;
+ if(terminalMesh){terminalMesh.material.emissiveIntensity=1.2+Math.sin(performance.now()*.004)*.5;let near=playerDistance(terminalMesh.position)<5.2;$('interactPrompt').style.display=near&&!modal?'block':'none';}
+ if(portalMesh){portalMesh.position.y= Math.sin(performance.now()*.0018)*.035;portalMesh.rotation.y=Math.PI+Math.sin(performance.now()*.0008)*.035;}
+ }renderer.render(scene,camera)}
+function completeCheck(){return solvedInPhase===3}
+$('startBtn').disabled=true;
+$('dbStatus').textContent='◌ Carregando motor SQLite e preparando as tabelas...';
+Promise.resolve().then(()=>initSqlJs({locateFile:f=>`https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}`})).then(SQL=>{
+ SQL_ENGINE=SQL;db=new SQL_ENGINE.Database();db.run(SEED);
+ $('dbStatus').textContent='✓ Banco SQL carregado. 10 tabelas prontas para a missão.';
+ $('dbStatus').style.color='#b7e7c7';
+ $('startBtn').disabled=false;$('startBtn').style.opacity='1';$('startBtn').style.cursor='pointer';$('startBtn').textContent='INICIAR EXPEDIÇÃO';
+}).catch(e=>{
+ console.error(e);
+ $('dbStatus').textContent='Falha ao carregar o banco SQL. Verifique a internet e recarregue a página.';
+ $('dbStatus').style.color='#ff9eaf';
+ $('startBtn').disabled=false;$('startBtn').style.opacity='1';$('startBtn').style.cursor='pointer';$('startBtn').textContent='TENTAR NOVAMENTE';
+});
+</script></body></html>
